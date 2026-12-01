@@ -485,10 +485,16 @@ type open_note =
             message would only contradict what they can see. *)
   }
 
-(** Whether a vault-relative path exists on disk.  Read from disk rather than
-    the index because a note created moments ago by this very command has not
-    been indexed yet. *)
+(** Whether a vault-relative path exists: open in the editor, or on disk.
+
+    Read from disk rather than the index because a note created moments ago
+    by this very command has not been indexed yet.  An open buffer counts too:
+    a create edit opens the new note in the client, which may not write it to
+    disk until it is saved, and until then the note would otherwise still be
+    offered for creation.  See {!page-"feature-daily-notes".exists}. *)
 let file_exists (t : t) (rel_path : string) : bool =
+  Hashtbl.mem t.open_docs rel_path
+  ||
   match vault_root t with
   | None -> false
   | Some root -> Stdlib.Sys.file_exists (Filename.concat root rel_path)

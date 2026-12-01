@@ -104,8 +104,27 @@ For a date [d]:
   {- [name] is [d] rendered through {!format}, then trimmed;}
   {- the path is [folder ^ "/" ^ name ^ ".md"], or [name ^ ".md"] when [folder]
      is unset;}
-  {- the path is looked up in the vault index. An existing note is used as-is.}
+  {- whether the note exists is decided as in {!exists}. An existing note is
+     used as-is.}
 }
+
+{2:exists Existence}
+
+A note exists when the editor has it open, or when it is on disk. Neither the
+vault index alone nor the disk alone will do:
+
+{ul
+  {- the index lags: a note created moments ago by this server's own command
+     has not been indexed yet;}
+  {- the disk lags: a create edit (see {!focus}) makes the client open the new
+     note, and a client may hold it as an unsaved buffer until the reader saves.
+     Judged by the disk alone, the note would still be offered as
+     [Create today's daily note] — and creating it again would race the open
+     buffer — for as long as that takes.}
+}
+
+The [didOpen] for the new note is what closes the gap: from then on the note
+is offered as [Open].
 
 Because [format] may contain [/], the path may name folders that do not exist;
 creating a daily note creates them.
@@ -309,6 +328,9 @@ reason the action exists.
      failure to focus; an action for a note that exists carries no edit and
      does ask. The command's own third argument is exercised both ways, and a
      fourth is refused.}
+  {- Existence: a note open in the editor but absent from disk is offered as
+     [Open], with no create edit, and the command does not create it again.
+     See {!exists}.}
   {- Midnight: with the clock advanced a day between offering and acting, a
      resolved calendar action, a resolved link action and an [openDay] lens
      command all target the new day, and a fully formed action is still what a

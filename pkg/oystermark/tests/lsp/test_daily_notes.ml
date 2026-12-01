@@ -149,6 +149,50 @@ let%expect_test "the create edit opens the note without writing to it" =
   [%expect {| Create tomorrow's daily note: [create; text-edits] wrote "" |}]
 ;;
 
+(* The create edit opens the new note in the client, which may keep it as an
+   unsaved buffer: open, but not on disk.  From its [didOpen] on, the note is
+   offered as [Open] — not created a second time.  See
+   {!page-"feature-daily-notes".exists}. *)
+let%expect_test "a note open in the editor exists before it is saved" =
+  with_tmp_vault ~files (fun vault_root ->
+    let s = start_server ~init_options:(options "YYYY-MM-DD") ~today ~vault_root () in
+    did_open s ~rel_path:"idea.md";
+    let show () =
+      Server.code_action
+        s
+        ~rel_path:"idea.md"
+        ~start_line:0
+        ~start_character:0
+        ~end_line:0
+        ~end_character:0
+        ()
+      |> List.filter ~f:(fun (a : CodeAction.t) ->
+        String.is_substring a.title ~substring:"tomorrow")
+      |> List.iter ~f:(fun (a : CodeAction.t) ->
+        printf "%s, %s\n" a.title (if Option.is_some a.edit then "edit" else "no edit"))
+    in
+    show ();
+    ignore
+      (Server.did_open s ~rel_path:"journal/2026-07-27.md" ~content:""
+       : Diagnostic.t list);
+    show ();
+    match
+      Server.execute_command
+        s
+        ~command:Server.daily_note_command
+        ~arguments:(Some [ `String "journal/2026-07-27.md"; `Bool true ])
+    with
+    | None -> print_endline "no intent"
+    | Some (o : Server.open_note) ->
+      printf "command create=%b\n" (Option.is_some o.create));
+  [%expect
+    {|
+    Create tomorrow's daily note, edit
+    Open tomorrow's daily note, no edit
+    command create=false
+    |}]
+;;
+
 (* An unsupported format disables the feature rather than naming a wrong file.
    The unrelated quick-fix actions are unaffected — the one line below belongs
    to {!page-"feature-toc"}, not to this family, and its presence is what
