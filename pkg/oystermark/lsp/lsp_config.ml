@@ -506,8 +506,8 @@ let schema_url =
 (** {1:json Emitting}
 
     The inverse of {!parse}, over a resolved {!t}: what a configuration file
-    would have to say to produce these settings.  Used by
-    [--print-default-config] to hand over a starting file. *)
+    would have to say to produce these settings.  {!default_file} is what hands
+    it over. *)
 
 let json_of_fragment_behavior : fragment_behavior -> Yojson.Safe.t = function
   | Fallback -> `String "fallback"
@@ -551,6 +551,20 @@ let to_json (t : t) : Yojson.Safe.t =
       , `Assoc
           [ "unresolvedFragment", json_of_fragment_behavior t.diag_unresolved_fragment ] )
     ]
+;;
+
+(** A starting [oysterlsp.json]: every key at its default, with the [$schema]
+    association first so the file documents itself in any editor with a JSON
+    language server.  Both [--print-default-config] and the code action that
+    creates the file write exactly this.  See
+    {!page-"feature-configuration".starting_file}. *)
+let default_file : string =
+  let fields =
+    match to_json default with
+    | `Assoc fields -> fields
+    | other -> [ "config", other ]
+  in
+  Yojson.Safe.pretty_to_string (`Assoc (("$schema", `String schema_url) :: fields)) ^ "\n"
 ;;
 
 (** {1:sources Sources}

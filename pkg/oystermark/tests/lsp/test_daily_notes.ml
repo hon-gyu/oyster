@@ -69,6 +69,7 @@ let%expect_test "actions from a daily note: calendar plus previous/next" =
     Insert link to today's daily note text-edits             no command
     Insert oysterlsp command block   text-edits             no command
     Insert table of contents         text-edits             no command
+    Create oysterlsp.json            create,text-edits      no command
     |}]
 ;;
 
@@ -87,6 +88,7 @@ let%expect_test "previous and next from the middle of the range" =
     Insert link to today's daily note text-edits             no command
     Insert oysterlsp command block   text-edits             no command
     Insert table of contents         text-edits             no command
+    Create oysterlsp.json            create,text-edits      no command
     |}]
 ;;
 
@@ -102,6 +104,7 @@ let%expect_test "actions from an ordinary note" =
     Insert link to today's daily note text-edits             no command
     Insert oysterlsp command block   text-edits             no command
     Insert table of contents         text-edits             no command
+    Create oysterlsp.json            create,text-edits      no command
     |}]
 ;;
 
@@ -117,6 +120,7 @@ let%expect_test "nested format" =
     Insert link to today's daily note create,text-edits      no command
     Insert oysterlsp command block   text-edits             no command
     Insert table of contents         text-edits             no command
+    Create oysterlsp.json            create,text-edits      no command
     |}]
 ;;
 
@@ -194,13 +198,18 @@ let%expect_test "a note open in the editor exists before it is saved" =
 ;;
 
 (* An unsupported format disables the feature rather than naming a wrong file.
-   The unrelated quick-fix actions are unaffected — the one line below belongs
-   to {!page-"feature-toc"}, not to this family, and its presence is what
-   shows the menu itself still works. *)
+   The unrelated actions are unaffected — the lines below belong to
+   {!page-"feature-toc"} and {!page-"feature-configuration".create_action}, not
+   to this family, and their presence is what shows the menu itself still
+   works. *)
 let%expect_test "unsupported format offers nothing of its own" =
   with_tmp_vault ~files (fun vault_root ->
     show_actions ~init_options:(options "YYYY-ww") ~vault_root "idea.md");
-  [%expect {| Insert table of contents         text-edits             no command |}]
+  [%expect
+    {|
+    Insert table of contents         text-edits             no command
+    Create oysterlsp.json            create,text-edits      no command
+    |}]
 ;;
 
 (* ...and says why.  Offering nothing is also what a correctly configured
@@ -398,6 +407,7 @@ let%expect_test "linkAction: false withdraws the action, and nothing else" =
     Create tomorrow's daily note     create,text-edits      "journal/2026-07-27.md" false true
     Insert oysterlsp command block   text-edits             no command
     Insert table of contents         text-edits             no command
+    Create oysterlsp.json            create,text-edits      no command
     |}]
 ;;
 

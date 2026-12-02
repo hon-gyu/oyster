@@ -8,6 +8,7 @@
 
 open Core
 open Lsp_helper
+module Config = Lsp_lib.Config
 
 (* Fixed so daily-note expectations mean the same thing tomorrow. *)
 let today = Date.create_exn ~y:2026 ~m:Month.Jul ~d:26
@@ -274,5 +275,118 @@ let%expect_test "config file in a subfolder is not read" =
     2026-07-26.md
     2026-07-25.md
     2026-07-27.md
+    |}]
+;;
+
+(** {1 Creating the file}
+
+    Spec: {!page-"feature-configuration".create_action}.
+    Impl: {!Lsp_lib.Server.code_action}, {!Lsp_lib.Config.default_file}. *)
+
+let create_config_actions s ~rel_path =
+  Server.code_action
+    s
+    ~rel_path
+    ~start_line:0
+    ~start_character:0
+    ~end_line:0
+    ~end_character:0
+    ()
+  |> List.filter ~f:(fun (a : Linol_lsp.Lsp.Types.CodeAction.t) ->
+    String.equal a.title "Create oysterlsp.json")
+;;
+
+let%expect_test "create config: the edit" =
+  with_tmp_vault ~files (fun vault_root ->
+    let s = start_server ~today ~vault_root () in
+    create_config_actions s ~rel_path:"journal/2026-07-26.md"
+    |> List.iter ~f:(fun a ->
+      Linol_lsp.Lsp.Types.CodeAction.yojson_of_t a
+      |> Yojson.Safe.pretty_to_string
+      |> String.substr_replace_all ~pattern:vault_root ~with_:"$VAULT"
+      |> print_endline));
+  [%expect
+    {|
+    {
+      "edit": {
+        "documentChanges": [
+          {
+            "kind": "create",
+            "options": { "ignoreIfExists": false, "overwrite": false },
+            "uri": "file://$VAULT/oysterlsp.json"
+          },
+          {
+            "edits": [
+              {
+                "newText": "{\n  \"$schema\": \"https://raw.githubusercontent.com/hon-gyu/oyster/main/pkg/oystermark/lsp/oysterlsp.schema.json\",\n  \"disable\": false,\n  \"imports\": [],\n  \"exclude\": [],\n  \"dailyNotes\": { \"format\": \"YYYY-MM-DD\", \"linkAction\": true },\n  \"hover\": {\n    \"maxChars\": 2000,\n    \"imagePreview\": false,\n    \"imageMaxBytes\": 262144\n  },\n  \"inlayHints\": { \"linkDirection\": true },\n  \"codeLens\": {\n    \"references\": true,\n    \"countTocLinks\": false,\n    \"showReferencesCommand\": \"editor.action.showReferences\"\n  },\n  \"goToDefinition\": { \"unresolvedFragment\": \"fallback\" },\n  \"diagnostics\": { \"unresolvedFragment\": \"fallback\" }\n}\n",
+                "range": {
+                  "end": { "character": 0, "line": 0 },
+                  "start": { "character": 0, "line": 0 }
+                }
+              }
+            ],
+            "textDocument": {
+              "uri": "file://$VAULT/oysterlsp.json"
+            }
+          }
+        ]
+      },
+      "kind": "refactor",
+      "title": "Create oysterlsp.json"
+    }
+    |}]
+;;
+
+let%expect_test "create config: the text" =
+  print_string Config.default_file;
+  let parsed, warnings = Config.parse (Yojson.Safe.from_string Config.default_file) in
+  printf "warnings: %d\n" (List.length warnings);
+  printf "same as default: %b\n" (Config.equal (Config.resolve parsed) Config.default);
+  [%expect
+    {|
+    {
+      "$schema": "https://raw.githubusercontent.com/hon-gyu/oyster/main/pkg/oystermark/lsp/oysterlsp.schema.json",
+      "disable": false,
+      "imports": [],
+      "exclude": [],
+      "dailyNotes": { "format": "YYYY-MM-DD", "linkAction": true },
+      "hover": {
+        "maxChars": 2000,
+        "imagePreview": false,
+        "imageMaxBytes": 262144
+      },
+      "inlayHints": { "linkDirection": true },
+      "codeLens": {
+        "references": true,
+        "countTocLinks": false,
+        "showReferencesCommand": "editor.action.showReferences"
+      },
+      "goToDefinition": { "unresolvedFragment": "fallback" },
+      "diagnostics": { "unresolvedFragment": "fallback" }
+    }
+    warnings: 0
+    same as default: true
+    |}]
+;;
+
+let%expect_test "create config: withheld where the project has one" =
+  let count files ~rel_path =
+    with_tmp_vault ~files (fun vault_root ->
+      let s = start_server ~today ~vault_root () in
+      printf "%s: %d\n" rel_path (List.length (create_config_actions s ~rel_path)))
+  in
+  count (("oysterlsp.json", "{}") :: files) ~rel_path:"idea.md";
+  (* A malformed file is still a file, and not one to write into. *)
+  count (("oysterlsp.json", "{") :: files) ~rel_path:"idea.md";
+  (* The nested project has its own; the workspace root still has none. *)
+  let nested = ("sub/oysterlsp.json", "{}") :: ("sub/n.md", "# N\n") :: files in
+  count nested ~rel_path:"sub/n.md";
+  count nested ~rel_path:"idea.md";
+  [%expect
+    {|
+    idea.md: 0
+    idea.md: 0
+    sub/n.md: 0
+    idea.md: 1
     |}]
 ;;

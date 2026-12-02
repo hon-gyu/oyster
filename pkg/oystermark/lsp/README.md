@@ -81,6 +81,7 @@ logic of its own. Spec: [feature-attribute-anchors.mld](docs/feature-attribute-a
 | Inlay hints | `[[#setup]]↓8` — which way an intra-note link's target is, and how far. | [inlay-hints-link-direction](docs/feature-inlay-hints-link-direction.mld) |
 | Rename | Renames a note and rewrites the links pointing at it. | [rename](docs/feature-rename.mld) |
 | Code action | Creates the note behind an unresolved link. | [codeaction](docs/feature-codeaction-create-unresolved-link.mld) |
+| Code action (config) | Creates a starting `oysterlsp.json` where the project has none. | [configuration](docs/feature-configuration.mld) |
 | Daily notes | Open or create today's / yesterday's / tomorrow's note, and jump to the previous or next existing one. | [daily-notes](docs/feature-daily-notes.mld) |
 | Command block | A fenced `oysterlsp` block whose lines become clickable code lenses — a small control panel inside a note. | [command-block](docs/feature-command-block.mld) |
 
@@ -140,6 +141,7 @@ For a starting file with every key at its default:
 oystermark-lsp --print-default-config > oysterlsp.json
 ```
 
+The code action *Create oysterlsp.json* writes the same file from the editor.
 It includes a `"$schema"` line pointing at the raw
 [oysterlsp.schema.json](oysterlsp.schema.json) on `main`, which any JSON
 language server picks up — that is where key completion, value validation and per-key

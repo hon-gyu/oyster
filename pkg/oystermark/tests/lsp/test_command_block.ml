@@ -181,6 +181,7 @@ let%expect_test "the usual actions elsewhere in the note" =
     Open previous daily note
     Insert link to today's daily note
     Insert table of contents
+    Create oysterlsp.json
     |}]
 ;;
 
@@ -195,6 +196,7 @@ let%expect_test "no action for an inapplicable command" =
     Create tomorrow's daily note
     Insert link to today's daily note
     Insert table of contents
+    Create oysterlsp.json
     |}]
 ;;
 
@@ -337,7 +339,11 @@ let%expect_test "no commands, no block" =
          ~end_character:0
          ()
        |> List.iter ~f:(fun (a : CodeAction.t) -> printf "%s\n" a.title));
-  [%expect {| Insert table of contents |}]
+  [%expect
+    {|
+    Insert table of contents
+    Create oysterlsp.json
+    |}]
 ;;
 
 (** {1 Go to definition}

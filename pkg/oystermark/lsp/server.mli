@@ -197,7 +197,9 @@ val document_symbol : t -> rel_path:string -> DocumentSymbol.t list option
     - {!page-"feature-toc"} — a [QuickFix] that rewrites a stale table of
       contents, and a [Refactor] that inserts one at the cursor;
     - {!page-"feature-daily-notes"} and {!page-"feature-command-block"} —
-      [Refactor] actions that open, create or link a note.
+      [Refactor] actions that open, create or link a note;
+    - {!page-"feature-configuration"} — a [Refactor] that creates a starting
+      [oysterlsp.json] where the project has none.
 
     The requested range is resolved against disk content — unsound if
     [rel_path] has unsaved edits — except for the table-of-contents actions,

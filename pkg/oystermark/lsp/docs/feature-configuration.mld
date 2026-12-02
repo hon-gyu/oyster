@@ -72,11 +72,34 @@ still.
 not a setting, and reporting it as an unknown key would penalize the one line
 that makes the file self-describing.
 
-For a starting file, [oystermark-lsp --print-default-config] writes every key
-at its default, with the association line already in place. It is meant as a
-file to {e edit}, not one to keep whole: a written-down default is frozen at
-the value it had the day it was written, while an omitted key follows this
-server as it changes.
+{2:starting_file A starting file}
+
+[oystermark-lsp --print-default-config] writes every key at its default, with
+the association line already in place, and {!section-create_action} writes the
+same text from the editor. It is meant as a file to {e edit}, not one to keep
+whole: a written-down default is frozen at the value it had the day it was
+written, while an omitted key follows this server as it changes. A written-down
+default also overrides the client, as any key in the file does — see
+{!section-precedence}.
+
+{2:create_action Creating it from the editor}
+
+A code action of kind [refactor], [Create oysterlsp.json], is offered last in
+any note whose project root has no such file. One workspace edit creates the
+file and inserts the starting text; it never overwrites or adds to a file that
+turns out to exist. The action names no command, so it needs nothing optional
+from the client.
+
+The file goes at the root of the {e project} that owns the note, never in the
+note's own directory, where it would declare a nested project. Nested projects
+have the file by definition, so what is offered in practice is the workspace
+root's. On a command-block line the action is withheld with the rest of the
+menu; see {!page-"feature-command-block".surfaces}. A disabled server offers
+nothing.
+
+The created settings take effect at the next start; see {!section-reload}.
+Only Markdown buffers are synchronized, so the gate is the file on disk: a
+client that has not written the new file yet is still offered the action.
 
 {2 Against drift}
 
@@ -252,5 +275,6 @@ server capabilities would remain restart-only.
 
 Parsing, merging, and the warnings: {!Lsp_lib.Config}'s inline tests.
 End to end, from a file on disk through {!Lsp_lib.Server}:
-[tests/lsp/test_configuration.ml].  The published schema against the parser,
+[tests/lsp/test_configuration.ml], which also covers the code action.  The
+published schema against the parser,
 and the emitted default file against both: [tests/lsp/test_config_schema.ml].

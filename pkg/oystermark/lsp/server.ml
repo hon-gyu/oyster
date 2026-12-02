@@ -1273,6 +1273,44 @@ let toc_update_actions
     ]
 ;;
 
+(** The action that writes a starting [oysterlsp.json] at the project's root,
+    offered while there is none.  Always the root, never the note's own
+    directory: a file there would declare a nested project.  See
+    {!page-"feature-configuration".create_action}. *)
+let create_config_actions (t : t) : CodeAction.t list =
+  if file_exists t Lsp_config.file_name
+  then []
+  else (
+    let uri = uri_of_rel_path t Lsp_config.file_name in
+    let zero = Position.create ~line:0 ~character:0 in
+    (* Unlike {!create_note_edit}, the file must not exist: ignoring one that
+       does would go on to insert the template into it. *)
+    let create =
+      `CreateFile
+        (CreateFile.create
+           ~uri
+           ~options:(CreateFileOptions.create ~ignoreIfExists:false ~overwrite:false ())
+           ())
+    in
+    let fill =
+      `TextDocumentEdit
+        (TextDocumentEdit.create
+           ~textDocument:(OptionalVersionedTextDocumentIdentifier.create ~uri ())
+           ~edits:
+             [ `TextEdit
+                 (TextEdit.create
+                    ~range:(Range.create ~start:zero ~end_:zero)
+                    ~newText:Lsp_config.default_file)
+             ])
+    in
+    [ CodeAction.create
+        ~title:(sprintf "Create %s" Lsp_config.file_name)
+        ~kind:CodeActionKind.Refactor
+        ~edit:(WorkspaceEdit.create ~documentChanges:[ create; fill ] ())
+        ()
+    ])
+;;
+
 let code_action_local
       (t : t)
       ?(only : CodeActionKind.t list option)
@@ -1313,6 +1351,7 @@ let code_action_local
               ~character:start_character
           @ insert_command_block_actions t ~rel_path ~line:start_line
           @ toc_insert_actions t ~rel_path ~line:start_line
+          @ create_config_actions t
         | actions -> actions)
       else []
     in
