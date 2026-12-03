@@ -186,3 +186,65 @@ let%expect_test "references and rename cross a loaded import edge" =
     rename a/inner.md -> a/renamed.md
     |}]
 ;;
+
+(** {1 Dot-directories}
+
+    See {!page-"feature-projects".dot_roots}. *)
+
+let dot_files =
+  [ "outer.md", "[[plan]]\n"
+  ; ".project/oysterlsp.json", "{}"
+  ; ".project/plan.md", "[venue](venue.md)\n[[outer]]\n"
+  ; ".project/venue.md", "# Venue\n"
+  ; ".project/.deep/oysterlsp.json", "{}"
+  ; ".project/.deep/a.md", "[[b]]\n"
+  ; ".project/.deep/b.md", "# B\n"
+  ]
+;;
+
+let%expect_test "a marker makes a dot-directory a project, at any depth" =
+  with_tmp_vault ~files:dot_files (fun vault_root ->
+    let server = start_server ~vault_root () in
+    List.iter
+      [ "outer.md"; ".project/plan.md"; ".project/.deep/a.md" ]
+      ~f:(fun rel_path ->
+        printf "%s:\n" rel_path;
+        show_diagnostics server rel_path));
+  [%expect
+    {|
+    outer.md:
+    1:1 unresolved link: plan
+    .project/plan.md:
+    2:1 unresolved link: outer
+    .project/.deep/a.md:
+    |}]
+;;
+
+(* [.tool] has no marker, so the one below it is not looked for. *)
+let%expect_test "a dot-directory without a marker is not searched" =
+  let files =
+    [ ".tool/sub/oysterlsp.json", {|{"nope": 1}|}
+    ; ".tool/sub/a.md", "[b](b.md)\n"
+    ; ".tool/sub/b.md", "# B\n"
+    ; "node_modules/.x/oysterlsp.json", {|{"nope": 1}|}
+    ]
+  in
+  with_tmp_vault ~files (fun vault_root ->
+    let server = start_server ~vault_root () in
+    show_diagnostics server ".tool/sub/a.md";
+    Server.config_warnings server |> List.iter ~f:print_endline);
+  [%expect {| 1:1 unresolved link: b.md |}]
+;;
+
+let%expect_test "importing a dot-directory project is refused, and said" =
+  let files = ("oysterlsp.json", {|{"imports": [".project"]}|}) :: dot_files in
+  with_tmp_vault ~files (fun vault_root ->
+    let server = start_server ~vault_root () in
+    show_diagnostics server "outer.md";
+    Server.config_warnings server |> List.iter ~f:print_endline);
+  [%expect
+    {|
+    1:1 unresolved link: plan
+    imports: ".project" is inside a dot-directory, which cannot be imported
+    |}]
+;;

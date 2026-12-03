@@ -32,6 +32,18 @@ This rule applies to all files used by the vault, not only Markdown notes. An
 asset below [a] belongs to the project rooted at [a] and is absent from the
 outer project's index.
 
+{2:dot_roots Dot-directories}
+
+A directory whose name begins with a [.] is not walked — see
+{!page-"feature-configuration".exclude} — unless an [oysterlsp.json] lies
+{e directly} inside it, which makes it a nested project like any other: the
+file says the directory holds notes, so there is nothing to guess. A
+dot-directory without the file is not searched for one further down.
+
+The outer project's own index leaves the directory out either way. Importing a
+project inside a dot-directory is {b not supported}, and is reported as a
+configuration warning.
+
 {1:configuration Configuration}
 
 Each project has one configuration. Its [oysterlsp.json], when present, is
@@ -93,8 +105,9 @@ before the subtree became a project.
 
 Import paths are resolved relative to the importing project root. A usable
 path must normalize to a discovered descendant project root. Absolute paths,
-paths containing [..], duplicate normalized paths, the project itself, and
-paths that do not name a project are rejected and reported as configuration
+paths containing [..], duplicate normalized paths, the project itself, paths
+inside a dot-directory (see {!section-dot_roots}), and paths that do not name a
+project are rejected and reported as configuration
 warnings. Import changes take effect after restart.
 
 Visibility is directional. If the outer project imports [a], an outer note

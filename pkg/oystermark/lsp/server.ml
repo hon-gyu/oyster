@@ -102,6 +102,12 @@ let validate_imports ~project_roots imports =
     | Ok normalized when not (List.mem project_roots normalized ~equal:String.equal) ->
       ( accepted
       , sprintf "imports: %S does not name a descendant project" import :: warnings )
+    | Ok normalized
+      when String.split normalized ~on:'/'
+           |> List.exists ~f:(String.is_prefix ~prefix:".") ->
+      ( accepted
+      , sprintf "imports: %S is inside a dot-directory, which cannot be imported" import
+        :: warnings )
     | Ok normalized when List.mem accepted normalized ~equal:String.equal ->
       accepted, sprintf "imports: duplicate project %S" normalized :: warnings
     | Ok normalized -> normalized :: accepted, warnings)
@@ -161,8 +167,14 @@ let initialize_project
 ;;
 
 let initialize (t : t) ~(root : string) ?(init_options : Yojson.Safe.t option) () : unit =
+  (* A dot-directory is tooling state unless it says otherwise, and its own
+     marker is how it says so.  See {!page-"feature-projects".dot_roots}. *)
+  let has_marker dir =
+    Stdlib.Sys.file_exists
+      (Filename.concat (Filename.concat root dir) Lsp_config.file_name)
+  in
   let project_roots =
-    Vault_fs.Fs_utils.walk ~root ()
+    Vault_fs.Fs_utils.walk ~root ~admit:has_marker ()
     |> List.filter_map ~f:(fun path ->
       if String.equal (Filename.basename path) Lsp_config.file_name
       then Some (Filename.dirname path)

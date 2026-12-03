@@ -208,7 +208,9 @@ Two mechanisms, and the division between them is deliberate.
      state — [.git], [.obsidian], [.venv], an editor's, a language's — and
      there are more of those than a list could name. A vault that keeps notes
      under a dot-directory loses them from the index; that is the cost of the
-     rule, and it is preferred to guessing which dot is which.}
+     rule, and it is preferred to guessing which dot is which. An
+     [oysterlsp.json] directly inside one removes the guess and makes it a
+     project of its own; see {!page-"feature-projects".dot_roots}.}
   {- [node_modules], [_build], [target], [dist]. Dependency trees and build
      output: not notes, and larger than the vault that contains them.}
 }

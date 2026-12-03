@@ -105,10 +105,15 @@ let mtime_date (path : string) : (int * int * int) option =
 (** [walk ~root ()] returns the vault-relative paths below [root]. Directory
     paths end in [/].  {!ignored_directories}, dot-directories, dotfiles, and
     everything [exclude] claims are omitted; an excluded directory is not
-    descended into, so the cost of a tree left out is one [stat]. *)
+    descended into, so the cost of a tree left out is one [stat].
+
+    [admit], given a dot-directory's vault-relative path, says whether to walk
+    it after all; by default none is.  It cannot admit {!ignored_directories},
+    a dotfile, or what [exclude] claims. *)
 let rec walk
           ~(root : string)
           ?(exclude : string -> bool = fun _ -> false)
+          ?(admit : string -> bool = fun _ -> false)
           ?(rel_prefix = "")
           ()
   : string list
@@ -118,19 +123,26 @@ let rec walk
     | _ -> []
   in
   List.concat_map entries ~f:(fun name ->
+    let full_path = Filename.concat root name in
+    let rel_path =
+      if String.is_empty rel_prefix then name else Filename.concat rel_prefix name
+    in
+    let is_directory = lazy (Sys_unix.is_directory full_path) in
+    let admitted () =
+      match Lazy.force is_directory with
+      | `Yes -> admit rel_path
+      | `No | `Unknown -> false
+    in
     if
       List.mem ignored_directories name ~equal:String.equal
-      || String.is_prefix name ~prefix:"."
+      || (String.is_prefix name ~prefix:"." && not (admitted ()))
     then []
     else (
-      let full_path = Filename.concat root name in
-      let rel_path =
-        if String.is_empty rel_prefix then name else Filename.concat rel_prefix name
-      in
-      match Sys_unix.is_directory full_path with
+      match Lazy.force is_directory with
       | `Yes ->
         if exclude (rel_path ^ "/")
         then []
-        else (rel_path ^ "/") :: walk ~root:full_path ~exclude ~rel_prefix:rel_path ()
+        else
+          (rel_path ^ "/") :: walk ~root:full_path ~exclude ~admit ~rel_prefix:rel_path ()
       | _ -> if exclude rel_path then [] else [ rel_path ]))
 ;;
